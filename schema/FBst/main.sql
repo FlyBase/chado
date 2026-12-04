@@ -19,7 +19,8 @@ DECLARE
   id text;
   _stock flybase.stock;
   num_genotype text[];
-  id_genotype text[];
+  cleaned text;
+  colon_pos integer;
 BEGIN
   FOREACH id IN ARRAY ids
   LOOP
@@ -36,9 +37,15 @@ BEGIN
     LOOP
       SELECT regexp_split_to_array(_stock.genotype, '\t') INTO num_genotype;
       _stock.stock_number = num_genotype[1];
-      SELECT regexp_split_to_array(trim(both ' @' from num_genotype[2]), ':') INTO id_genotype;
-      _stock.fbst     = id_genotype[1];
-      _stock.genotype = id_genotype[2];
+      cleaned = trim(both ' @' from num_genotype[2]);
+      colon_pos = strpos(cleaned, ':');
+      IF colon_pos > 0 THEN
+        _stock.fbst     = left(cleaned, colon_pos - 1);
+        _stock.genotype = substr(cleaned, colon_pos + 1);
+      ELSE
+        _stock.fbst     = cleaned;
+        _stock.genotype = NULL;
+      END IF;
       RETURN NEXT _stock;
     END LOOP;
   END LOOP;
